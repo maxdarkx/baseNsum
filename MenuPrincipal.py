@@ -1,13 +1,20 @@
-# from ConvertirNumeroABase10 import convertir_numero_base10
+from ConvertirNumeroABase10 import convertir_numero_a_base10
+
 
 def validar_numero(numero: str, base: int) -> bool:
     caracteres_validos = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
     if base < 2 or base > len(caracteres_validos):
         return False
 
+    if not numero or numero in ['-', '.', '-.']:
+        # Cadena vacía o solo signo/punto no es válido
+        return False
+
     numero = numero.upper()
     if numero[0] == '-':
         numero = numero[1:]
+        if not numero or numero in ['.', '']:
+            return False
 
     if numero.count('.') > 1:
         return False
@@ -18,13 +25,20 @@ def validar_numero(numero: str, base: int) -> bool:
         parte_entera = numero
         parte_decimal = ''
 
+    # Debe haber al menos un dígito válido
+    if not any(c in caracteres_validos[:base] for c in parte_entera + parte_decimal):
+        return False
+
     for char in parte_entera + parte_decimal:
         if char not in caracteres_validos[:base]:
             return False
     return True
 
 
-def formato_exponencial_numero(numero: str, base, precision) -> str:
+def formato_exponencial_numero(numero: str, base: int, precision: int) -> str:
+    # Validación de entrada vacía
+    if not numero or numero in ['-', '.', '-.']:
+        return "Entrada inválida"
     signo = ''
     if numero[0] == '-':
         signo = numero[0]
@@ -41,30 +55,58 @@ def formato_exponencial_numero(numero: str, base, precision) -> str:
     if parte_decimal == '':
         parte_decimal = '0'
 
-    inicial = len(parte_entera) - 1
-    inicio_numero = signo + parte_entera[0] + '.'
-    inicio_numero = inicio_numero if precision > 0 else inicio_numero[:-1]
-    centro_numero = parte_entera[1:] + parte_decimal
-    exponente = " * " + str(base) + " ^ " + str(inicial)
-    return inicio_numero + centro_numero[0:precision] + exponente
+    # Normalización para notación científica
+    if parte_entera != '0':
+        inicial = len(parte_entera) - 1
+        mantisa = parte_entera + parte_decimal
+        mantisa = mantisa.lstrip('0')
+        if not mantisa:
+            mantisa = '0'
+        inicio_numero = signo + mantisa[0] + '.'
+        inicio_numero = inicio_numero if precision > 0 else inicio_numero[:-1]
+        centro_numero = mantisa[1:]
+        exponente = f" * {base} ^ {inicial}"
+        return inicio_numero + centro_numero[:precision] + exponente
+    else:
+        # Para números menores a 1 (ej: 0.005)
+        zeros = 0
+        for c in parte_decimal:
+            if c == '0':
+                zeros += 1
+            else:
+                break
+        if zeros == len(parte_decimal):
+            # Es cero
+            return '0.0 * ' + str(base) + ' ^ 0'
+        mantisa = parte_decimal[zeros:]
+        inicio_numero = signo + mantisa[0] + '.'
+        inicio_numero = inicio_numero if precision > 0 else inicio_numero[:-1]
+        centro_numero = mantisa[1:]
+        exponente = f" * {base} ^ -{zeros+1}"
+        return inicio_numero + centro_numero[:precision] + exponente
 
 
 def ingresar_numero_entero(inicial, final) -> int:
-    i = 2
-    while True:
+    intentos = 3
+    while intentos > 0:
         try:
             numero_entero: int = int(input("Ingrese el valor: "))
             if inicial < numero_entero < final:
                 return numero_entero
             else:
-                if i < 1:
-                    print("Se han agotado los intentos, el programa se cerrara")
+                intentos -= 1
+                if intentos > 0:
+                    print(f"El valor ingresado no es valido, le quedan {intentos} intentos.")
+                else:
+                    print("Se han agotado los intentos, el programa se cerrara.")
                     exit()
-                print("El valor ingresado no es valido, le quedan", i, "intentos")
-                i -= 1
         except ValueError:
-            print("El valor ingresado no es valido, le quedan", i, "intentos")
-            i -= 1
+            intentos -= 1
+            if intentos > 0:
+                print(f"El valor ingresado no es valido, le quedan {intentos} intentos.")
+            else:
+                print("Se han agotado los intentos, el programa se cerrara.")
+                exit()
 
 
 def ingresar_numero_decimal(base: int, posicion: str) -> str:
@@ -88,10 +130,20 @@ base_numeros = ingresar_numero_entero(1, 37)
 print("Ingrese la precision para la operacion (entre 0 y 8)")
 precision = ingresar_numero_entero(-1, 9)
 
-print("Ingrese los numeros a operar en base", base_numeros, "con precision de", precision, "digitos decimales")
-primer_numero = ingresar_numero_decimal( base_numeros, "primer")
-segundo_numero = ingresar_numero_decimal( base_numeros, "segundo")
+print(f"Ingrese los numeros a operar en base {base_numeros} con precision de {precision} digitos decimales")
+primer_numero = ingresar_numero_decimal(base_numeros, "primer")
+segundo_numero = ingresar_numero_decimal(base_numeros, "segundo")
 
-print("Numeros seleccionados:", formato_exponencial_numero(primer_numero, base_numeros, precision), ",",
-      formato_exponencial_numero(segundo_numero, base_numeros, precision), ",en base", base_numeros, "con precision",
+print("Numeros seleccionados:",
+      formato_exponencial_numero(primer_numero, base_numeros, precision), ",",
+      formato_exponencial_numero(segundo_numero, base_numeros, precision), ", en base", base_numeros, "con precision",
       precision)
+
+print("primer numero en base 10: ")
+print(convertir_numero_a_base10(base_numeros, primer_numero, precision))
+
+print("segundo numero en base 10:")
+print(convertir_numero_a_base10(base_numeros, segundo_numero, precision))
+
+
+

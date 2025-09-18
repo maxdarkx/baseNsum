@@ -4,7 +4,6 @@ from ConvertirNumeroABase10 import separar_numero
 
 def convertir_numero_desde_base10(base_destino: int, numero: str, precision: int = 8):
     signo, parte_entera, parte_decimal = separar_numero(numero)
-
     parte_decimal_str = ""
     resto = int(parte_entera)
     parte_entera_str = ""

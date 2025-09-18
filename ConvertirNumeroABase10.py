@@ -6,14 +6,14 @@ def convertir_numero_a_base10(base_origen: int, numero: str, precision: int = 8)
     #convertir la parte entera a base 10
     valor_decimal_entero = 0
     for i, digito in enumerate(parte_entera):
-        valor_digito = int(digito)
+        valor_digito = int(digito, base_origen)
         valor_decimal_entero = valor_decimal_entero + valor_digito * (base_origen ** i)
     parte_entera_base10 = signo + str(valor_decimal_entero)
 
     #convertir la parte decimal a base 10
     valor_decimal_entero = 0
     for i, digito in enumerate(parte_decimal):
-        valor_digito = int(digito)
+        valor_digito = int(digito, base_origen)
         valor_decimal_entero = valor_decimal_entero + valor_digito * (base_origen ** -(i + 1))
     parte_decimal_base10 = str(valor_decimal_entero)
 
@@ -33,6 +33,4 @@ def separar_numero(numero):
         parte_decimal = "0"
     return signo, parte_entera, parte_decimal
 
-
-
-print(convertir_numero_base10(2, "-10100111.01001"))
+#print(convertir_numero_a_base10(2, "-10100111.01001"))
