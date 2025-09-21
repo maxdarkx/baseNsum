@@ -5,7 +5,7 @@ def convertir_numero_a_base10(base_origen: int, numero: str, precision: int = 8)
 
     #convertir la parte entera a base 10
     valor_decimal_entero = 0
-    for i, digito in enumerate(parte_entera):
+    for i, digito in enumerate(parte_entera[::-1]):
         valor_digito = int(digito, base_origen)
         valor_decimal_entero = valor_decimal_entero + valor_digito * (base_origen ** i)
     parte_entera_base10 = signo + str(valor_decimal_entero)
