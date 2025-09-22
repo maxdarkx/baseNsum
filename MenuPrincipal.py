@@ -1,3 +1,5 @@
+from typing import LiteralString
+
 from ConvertirNumeroABase10 import convertir_numero_a_base10
 
 
@@ -129,23 +131,8 @@ def imprimir_numero_base_n(signo: str, mantisa1: str, mantisa2: str, exponente: 
     return f"Numero en base {base}: {signo}{mantisa1}.{mantisa2}E{exponente}"
 
 
-def suma_numeros_base_n(base: int, precision:int, signo1: str, mantisa11: str, mantisa21: str, exponente1: str,
-                         signo2: str, mantisa12: str, mantisa22: str, exponente2: str) -> tuple[str, str, str, str]:
-    #funcion para sumar dos numeros (positivos) en base n
-    numero_1 = mantisa11
-    for i, digito1 in enumerate(mantisa21):
-        if int(exponente1) == i:
-            numero_1 = numero_1 + "."
-            j = i
-        numero_1 = numero_1 + digito1
-
-    numero_2 = mantisa12
-    for i, digito2 in enumerate(mantisa22):
-        if int(exponente2) == i:
-            numero_2 = numero_2 + "."
-            k = i
-        numero_2 = numero_2 + digito2
-
+def alinear_numeros(exponente1: str, exponente2: str, numero_1, numero_2, precision: int) -> tuple[
+    str, str]:
     maximo_entero = max(int(exponente1), int(exponente2))
     maximo_decimal = precision - maximo_entero
     dimension_suma = maximo_entero + maximo_decimal + 2
@@ -157,12 +144,12 @@ def suma_numeros_base_n(base: int, precision:int, signo1: str, mantisa11: str, m
     numero1 = ""
     numero2 = ""
     for i in range(dimension_suma):
-        if(k > j):
+        if (k > j):
             numero1 = numero1 + numero_1[l]
             numero2 = numero2 + "0"
             l += 1
             k -= 1
-        elif(j > k):
+        elif (j > k):
             numero2 = numero2 + numero_2[m]
             numero1 = numero1 + "0"
             m += 1
@@ -173,17 +160,24 @@ def suma_numeros_base_n(base: int, precision:int, signo1: str, mantisa11: str, m
             else:
                 numero1 = numero1 + numero_1[l]
                 l += 1
-            if l >= len(numero_2):
+            if m >= len(numero_2):
                 numero2 = numero2 + "0"
             else:
                 numero2 = numero2 + numero_2[m]
                 m += 1
-    suma = suma_alineados(base, numero1, numero2)
-    return suma
+    return numero1, numero2
 
 
+def convertir_formato_exponencial_a_decimal(exponente1: str, mantisa11: str, mantisa21: str) -> str:
+    numero_1 = mantisa11
+    for i, digito1 in enumerate(mantisa21):
+        if int(exponente1) == i:
+            numero_1 = numero_1 + "."
+            j = i
+        numero_1 = numero_1 + digito1
+    return numero_1
 
-def suma_alineados(base: int, numero1: str, numero2: str) -> str:
+def suma_alineados_base_n(base: int, numero1: str, numero2: str) -> str:
     digito_suma = 0
     suma = ""
     acarreo = 0
@@ -199,6 +193,58 @@ def suma_alineados(base: int, numero1: str, numero2: str) -> str:
         suma = suma + str(acarreo)
     suma = suma[::-1]
     return suma
+
+
+def suma_numeros_base_n(base: int, precision: int, signo1: str, mantisa11: str, mantisa21: str, exponente1: str,
+                        signo2: str, mantisa12: str, mantisa22: str, exponente2: str) -> tuple[str, str, str, str]:
+    # funcion para sumar dos numeros (positivos) en base n
+    numero_1 = convertir_formato_exponencial_a_decimal(exponente1, mantisa11, mantisa21)
+    numero_2 = convertir_formato_exponencial_a_decimal(exponente2, mantisa12, mantisa22)
+    numero1, numero2 = alinear_numeros(exponente1, exponente2, numero_1, numero_2, precision)
+    suma = suma_alineados_base_n(base, numero1, numero2)
+    return suma
+
+def resta_alineados_base_n(base: int, numero1: str, numero2: str) -> str:
+    digito_resta = 0
+    resta = ""
+    acarreo = 0
+    digitos1 = numero1[::-1]
+    digitos2 = numero2[::-1]
+
+    for i in range(len(digitos1)):
+        if digitos1[i] != ".":
+            digito1 = digitos1[i]
+            digito1_numero = int(digito1, base)
+            digito2 = digitos2[i]
+            digito2_numero = int(digito2, base)
+
+            digito1_numero -= acarreo
+            # Si el dígito actual es menor que el que debemos restar
+            if digito1_numero < digito2_numero:
+                # Pedir prestado a la siguiente posición
+                digito1_numero += base
+                acarreo = 1
+            else:
+                acarreo = 0
+            digito_resta = digito1_numero - digito2_numero
+
+            # modulo = digito_resta % base
+            # acarreo = digito_resta // base
+            resta = resta + str(digito_resta)
+        else:
+            resta = resta + "."
+    return resta[::-1]
+
+
+def resta_numeros_base_n(base: int, precision: int, signo1: str, mantisa11: str, mantisa21: str, exponente1: str,
+                        signo2: str, mantisa12: str, mantisa22: str, exponente2: str) -> tuple[str, str, str, str]:
+    # funcion para restar dos numeros (positivos) en base n
+    numero_1 = convertir_formato_exponencial_a_decimal(exponente1, mantisa11, mantisa21)
+    numero_2 = convertir_formato_exponencial_a_decimal(exponente2, mantisa12, mantisa22)
+    numero1, numero2 = alinear_numeros(exponente1, exponente2, numero_1, numero_2, precision)
+    resta = resta_alineados_base_n(base, numero1, numero2)
+    return resta
+
 
 print("Ingrese la base para la operacion (entre 2 y 36)")
 base_numeros = ingresar_numero_entero(1, 37)
@@ -238,15 +284,24 @@ print("Numeros seleccionados:\n",
       imprimir_numero_base_n(signo_2, mantisa1_numero2_base_n, mantisa2_numero2_base_n, exponente_numero2_base_n, base_numeros), "\n"
     "con precision", precision)
 
-suma_base = (suma_numeros_base_n(base_numeros, precision, signo_1, mantisa1_numero1_base_n, mantisa2_numero1_base_n, exponente_numero1_base_n,
-                     signo_2, mantisa1_numero2_base_n, mantisa2_numero2_base_n, exponente_numero2_base_n))
+#suma_base = (suma_numeros_base_n(base_numeros, precision, signo_1, mantisa1_numero1_base_n, mantisa2_numero1_base_n, exponente_numero1_base_n,
+#                     signo_2, mantisa1_numero2_base_n, mantisa2_numero2_base_n, exponente_numero2_base_n))
+#print("suma base n:", suma_base)
 
-print("suma base n:", suma_base)
+
+resta_base = (resta_numeros_base_n(base_numeros, precision, signo_1, mantisa1_numero1_base_n, mantisa2_numero1_base_n, exponente_numero1_base_n,
+                     signo_2, mantisa1_numero2_base_n, mantisa2_numero2_base_n, exponente_numero2_base_n))
+print("resta base n:", resta_base)
+
+
 print("primer numero en base 10: ")
 print(convertir_numero_a_base10(base_numeros, primer_numero, precision))
 
 print("segundo numero en base 10:")
 print(convertir_numero_a_base10(base_numeros, segundo_numero, precision))
 
-print("suma base 10:")
-print(convertir_numero_a_base10(base_numeros, suma_base, precision))
+#print("suma base 10:")
+#print(convertir_numero_a_base10(base_numeros, suma_base, precision))
+
+print("resta base 10:")
+print(convertir_numero_a_base10(base_numeros, resta_base, precision))
